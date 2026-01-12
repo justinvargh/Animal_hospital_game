@@ -628,12 +628,17 @@
 
         // Audio Context for sound effects
         let audioContext;
-        let speechSynthesis = window.speechSynthesis;
+        const speechSynth = window.speechSynth;
 
         // Initialize audio context on first user interaction
         function initAudio() {
-            if (!audioContext) {
-                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            try {
+                if (!audioContext) {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            } catch (e) {
+                console.log('Audio not supported:', e);
+                // Continue without audio
             }
         }
 
@@ -680,35 +685,40 @@
 
         // Speak text using Web Speech API
         function speak(text, onEnd) {
-            if (!gameState.soundEnabled) {
+            try {
+                if (!gameState.soundEnabled || !speechSynth) {
+                    if (onEnd) onEnd();
+                    return;
+                }
+
+                // Cancel any ongoing speech
+                speechSynth.cancel();
+
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 0.9;
+                utterance.pitch = 1.2;
+                utterance.volume = 1;
+
+                // Try to use a child-friendly voice
+                const voices = speechSynth.getVoices();
+                const preferredVoice = voices.find(voice =>
+                    voice.name.includes('Female') ||
+                    voice.name.includes('child') ||
+                    voice.name.includes('Google')
+                );
+                if (preferredVoice) {
+                    utterance.voice = preferredVoice;
+                }
+
+                if (onEnd) {
+                    utterance.onend = onEnd;
+                }
+
+                speechSynth.speak(utterance);
+            } catch (e) {
+                console.log('Speech not available:', e);
                 if (onEnd) onEnd();
-                return;
             }
-
-            // Cancel any ongoing speech
-            speechSynthesis.cancel();
-
-            const utterance = new SpeechSynthesisUtterance(text);
-            utterance.rate = 0.9;
-            utterance.pitch = 1.2;
-            utterance.volume = 1;
-
-            // Try to use a child-friendly voice
-            const voices = speechSynthesis.getVoices();
-            const preferredVoice = voices.find(voice =>
-                voice.name.includes('Female') ||
-                voice.name.includes('child') ||
-                voice.name.includes('Google')
-            );
-            if (preferredVoice) {
-                utterance.voice = preferredVoice;
-            }
-
-            if (onEnd) {
-                utterance.onend = onEnd;
-            }
-
-            speechSynthesis.speak(utterance);
         }
 
         // Animal Data with full descriptions
@@ -807,21 +817,29 @@
         let selectedTool = null;
 
         function startGame() {
-            initAudio();
+            try {
+                initAudio();
 
-            const nameInput = document.getElementById('doctorName');
-            if (nameInput.value.trim()) {
-                gameState.doctorName = nameInput.value.trim();
+                const nameInput = document.getElementById('doctorName');
+                if (nameInput && nameInput.value.trim()) {
+                    gameState.doctorName = nameInput.value.trim();
+                }
+
+                document.getElementById('doctorNameDisplay').textContent = gameState.doctorName;
+                document.querySelector('.start-screen').classList.add('hidden');
+                document.querySelector('.waiting-room').classList.add('active');
+
+                playClickSound();
+                speak(`Welcome Doctor ${gameState.doctorName}! Let's help some animals today!`);
+
+                renderAnimals();
+            } catch (e) {
+                console.error('Error starting game:', e);
+                // Force transition even if there's an error
+                document.querySelector('.start-screen').classList.add('hidden');
+                document.querySelector('.waiting-room').classList.add('active');
+                renderAnimals();
             }
-
-            document.getElementById('doctorNameDisplay').textContent = gameState.doctorName;
-            document.querySelector('.start-screen').classList.add('hidden');
-            document.querySelector('.waiting-room').classList.add('active');
-
-            playClickSound();
-            speak(`Welcome Doctor ${gameState.doctorName}! Let's help some animals today!`);
-
-            renderAnimals();
         }
 
         function renderAnimals() {
@@ -1004,9 +1022,9 @@
         }
 
         // Load voices when available
-        if (speechSynthesis.onvoiceschanged !== undefined) {
-            speechSynthesis.onvoiceschanged = () => {
-                speechSynthesis.getVoices();
+        if (speechSynth && speechSynth.onvoiceschanged !== undefined) {
+            speechSynth.onvoiceschanged = () => {
+                speechSynth.getVoices();
             };
         }
 
