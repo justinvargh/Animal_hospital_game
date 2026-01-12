@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>🏥 Pet Hospital - Doctor's Office</title>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <style>
         * {
             margin: 0;
@@ -43,6 +46,7 @@
             background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
             position: absolute;
             z-index: 100;
+            padding: 40px;
         }
 
         .start-screen.hidden {
@@ -60,6 +64,37 @@
         @keyframes bounce {
             0%, 100% { transform: translateY(0); }
             50% { transform: translateY(-20px); }
+        }
+
+        .name-input-container {
+            background: rgba(255,255,255,0.9);
+            padding: 40px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .name-label {
+            font-size: 2em;
+            color: #667eea;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .name-input {
+            font-size: 2em;
+            padding: 15px 25px;
+            border: 4px solid #667eea;
+            border-radius: 15px;
+            width: 100%;
+            text-align: center;
+            font-family: 'Comic Sans MS', cursive;
+            outline: none;
+        }
+
+        .name-input:focus {
+            border-color: #f5576c;
+            box-shadow: 0 0 20px rgba(245, 87, 108, 0.5);
         }
 
         .start-button {
@@ -89,26 +124,49 @@
             padding: 20px;
             text-align: center;
             color: white;
-            font-size: 2.5em;
+            font-size: 2em;
             font-weight: bold;
             text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        .doctor-name-display {
+            font-size: 0.7em;
+            opacity: 0.9;
         }
 
         .stars-earned {
             position: absolute;
             top: 20px;
             right: 30px;
-            font-size: 2em;
+            font-size: 1.5em;
             background: rgba(255,255,255,0.3);
             padding: 10px 20px;
             border-radius: 20px;
         }
 
+        .sound-toggle {
+            position: absolute;
+            top: 20px;
+            left: 30px;
+            font-size: 1.5em;
+            background: rgba(255,255,255,0.3);
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .sound-toggle:hover {
+            transform: scale(1.1);
+        }
+
         /* Waiting Room */
         .waiting-room {
-            padding: 40px;
+            padding: 20px;
             display: none;
             height: calc(100% - 100px);
+            overflow-y: auto;
         }
 
         .waiting-room.active {
@@ -116,23 +174,23 @@
         }
 
         .room-title {
-            font-size: 2.5em;
+            font-size: 2em;
             color: #667eea;
             text-align: center;
-            margin-bottom: 30px;
+            margin-bottom: 20px;
         }
 
         .animals-container {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 30px;
-            padding: 20px;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+            padding: 10px;
         }
 
         .animal-card {
             background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
             border-radius: 20px;
-            padding: 30px;
+            padding: 20px;
             text-align: center;
             cursor: pointer;
             transition: transform 0.3s, box-shadow 0.3s;
@@ -150,28 +208,28 @@
             pointer-events: none;
         }
 
-        .animal-emoji {
-            font-size: 6em;
-            display: block;
-            margin-bottom: 15px;
+        .animal-avatar {
+            font-size: 5em;
+            margin-bottom: 10px;
             animation: wiggle 3s infinite;
+            filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.2));
         }
 
         @keyframes wiggle {
-            0%, 100% { transform: rotate(-5deg); }
-            50% { transform: rotate(5deg); }
+            0%, 100% { transform: rotate(-3deg) scale(1); }
+            50% { transform: rotate(3deg) scale(1.05); }
         }
 
         .animal-name {
-            font-size: 1.8em;
+            font-size: 1.3em;
             color: #333;
             font-weight: bold;
         }
 
         .animal-status {
-            font-size: 1.2em;
+            font-size: 1em;
             color: #e74c3c;
-            margin-top: 10px;
+            margin-top: 8px;
         }
 
         /* Exam Room */
@@ -193,24 +251,33 @@
             align-items: center;
             background: linear-gradient(135deg, #e0f7fa 0%, #b2ebf2 100%);
             position: relative;
+            padding: 20px;
+        }
+
+        .patient-container {
+            position: relative;
+            margin-bottom: 20px;
         }
 
         .patient {
-            font-size: 12em;
+            font-size: 10em;
             animation: pulse 2s infinite;
             position: relative;
             z-index: 1;
+            filter: drop-shadow(4px 4px 8px rgba(0,0,0,0.3));
         }
 
         @keyframes pulse {
             0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.1); }
+            50% { transform: scale(1.08); }
         }
 
         .symptom-indicator {
             position: absolute;
             font-size: 3em;
             animation: float 2s infinite;
+            top: 0;
+            right: -20px;
         }
 
         @keyframes float {
@@ -220,34 +287,66 @@
 
         .diagnosis-text {
             font-size: 2em;
-            color: #e74c3c;
-            margin-top: 20px;
+            color: #2d3436;
             font-weight: bold;
             text-align: center;
-            padding: 0 20px;
+            padding: 20px;
+            background: rgba(255,255,255,0.8);
+            border-radius: 20px;
+            margin: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .speak-button {
+            font-size: 3em;
+            background: rgba(102, 126, 234, 0.2);
+            border: 3px solid #667eea;
+            border-radius: 50%;
+            width: 80px;
+            height: 80px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        .speak-button:hover {
+            transform: scale(1.1);
+            background: rgba(102, 126, 234, 0.4);
+        }
+
+        .speak-button.speaking {
+            animation: speaking 0.5s infinite;
+        }
+
+        @keyframes speaking {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
         }
 
         /* Tools Panel */
         .tools-panel {
             background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
-            padding: 30px;
+            padding: 20px;
             display: flex;
             justify-content: center;
-            gap: 20px;
+            gap: 15px;
             flex-wrap: wrap;
             border-top: 5px solid #667eea;
+            max-height: 200px;
+            overflow-y: auto;
         }
 
         .tool-button {
             background: white;
             border: 4px solid #667eea;
-            border-radius: 20px;
-            padding: 20px;
-            font-size: 4em;
+            border-radius: 15px;
+            padding: 15px;
+            font-size: 3em;
             cursor: pointer;
             transition: all 0.3s;
             box-shadow: 0 5px 15px rgba(0,0,0,0.2);
             position: relative;
+            min-width: 80px;
         }
 
         .tool-button:hover {
@@ -267,15 +366,6 @@
             75% { transform: rotate(10deg); }
         }
 
-        .tool-button.correct {
-            animation: correctTool 0.6s;
-        }
-
-        @keyframes correctTool {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.3); }
-        }
-
         .back-button {
             position: absolute;
             top: 20px;
@@ -289,6 +379,7 @@
             cursor: pointer;
             box-shadow: 0 5px 15px rgba(0,0,0,0.2);
             transition: transform 0.2s;
+            z-index: 10;
         }
 
         .back-button:hover {
@@ -315,11 +406,12 @@
         }
 
         .success-message {
-            font-size: 4em;
+            font-size: 3.5em;
             color: #2d3436;
             text-align: center;
-            margin-bottom: 30px;
+            margin-bottom: 20px;
             animation: bounce 1s infinite;
+            padding: 0 20px;
         }
 
         .celebration {
@@ -396,6 +488,13 @@
             margin: 20px 0;
         }
 
+        .certificate-doctor-name {
+            font-size: 1.4em;
+            color: #e74c3c;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+
         .certificate-stars {
             font-size: 3em;
             margin: 20px 0;
@@ -424,6 +523,7 @@
             position: absolute;
             pointer-events: none;
             animation: particleFloat 2s forwards;
+            z-index: 100;
         }
 
         @keyframes particleFloat {
@@ -440,10 +540,13 @@
         /* Responsive */
         @media (max-width: 768px) {
             .game-title { font-size: 3em; }
+            .name-label { font-size: 1.5em; }
+            .name-input { font-size: 1.5em; }
             .start-button { font-size: 1.8em; padding: 15px 40px; }
-            .header { font-size: 1.8em; }
+            .header { font-size: 1.5em; }
             .patient { font-size: 8em; }
-            .tool-button { font-size: 3em; padding: 15px; }
+            .tool-button { font-size: 2.5em; padding: 12px; }
+            .diagnosis-text { font-size: 1.5em; }
         }
     </style>
 </head>
@@ -452,12 +555,20 @@
         <!-- Start Screen -->
         <div class="start-screen">
             <div class="game-title">🏥 Pet Hospital 🏥</div>
+            <div class="name-input-container">
+                <div class="name-label">What's your name, Doctor?</div>
+                <input type="text" id="doctorName" class="name-input" placeholder="Enter your name" maxlength="20">
+            </div>
             <button class="start-button" onclick="startGame()">Start Playing!</button>
         </div>
 
         <!-- Header -->
         <div class="header">
-            🏥 Pet Hospital - Doctor's Office
+            <div class="sound-toggle" id="soundToggle" onclick="toggleSound()">🔊</div>
+            <div>
+                🏥 Pet Hospital
+                <div class="doctor-name-display">Dr. <span id="doctorNameDisplay">Doctor</span></div>
+            </div>
             <div class="stars-earned">⭐ <span id="starCount">0</span></div>
         </div>
 
@@ -471,8 +582,12 @@
         <div class="exam-room">
             <button class="back-button" onclick="backToWaitingRoom()">↩️</button>
             <div class="exam-area" id="examArea">
-                <div class="patient" id="patient"></div>
+                <div class="patient-container">
+                    <div class="patient" id="patient"></div>
+                    <div class="symptom-indicator" id="symptomIndicator"></div>
+                </div>
                 <div class="diagnosis-text" id="diagnosisText"></div>
+                <button class="speak-button" id="speakButton" onclick="speakDiagnosis()">🔊</button>
             </div>
             <div class="tools-panel" id="toolsPanel"></div>
         </div>
@@ -488,12 +603,14 @@
         <!-- Certificate Screen -->
         <div class="certificate-screen">
             <div class="certificate">
-                <div class="certificate-title">🏆 Certificate 🏆</div>
+                <div class="certificate-title">🏆 Certificate of Excellence 🏆</div>
                 <div class="certificate-text">
-                    This certifies that<br>
-                    <strong style="font-size: 1.3em; color: #e74c3c;">Dr. [Your Name]</strong><br>
+                    This certifies that
+                </div>
+                <div class="certificate-doctor-name">Dr. <span id="certificateDoctorName">Doctor</span></div>
+                <div class="certificate-text">
                     has successfully treated all patients<br>
-                    and is an amazing pet doctor!
+                    and is an <strong>AMAZING</strong> pet doctor!
                 </div>
                 <div class="certificate-stars" id="finalStars"></div>
                 <div class="certificate-text">You earned <span id="finalStarCount">0</span> stars!</div>
@@ -503,54 +620,190 @@
     </div>
 
     <script>
+        console.log('Script is loading...');
+
         // Game State
         const gameState = {
             stars: 0,
             currentAnimal: null,
-            treatedAnimals: []
+            treatedAnimals: [],
+            doctorName: 'Doctor',
+            soundEnabled: true
         };
 
-        // Animal Data
+        // Audio Context for sound effects
+        let audioContext;
+        const speechSynth = window.speechSynthesis;
+
+        // Initialize audio context on first user interaction
+        function initAudio() {
+            try {
+                if (!audioContext) {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            } catch (e) {
+                console.log('Audio not supported:', e);
+                // Continue without audio
+            }
+        }
+
+        // Play sound effect
+        function playSound(frequency, duration, type = 'sine') {
+            if (!gameState.soundEnabled || !audioContext) return;
+
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.frequency.value = frequency;
+            oscillator.type = type;
+
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+
+        // Play celebration sound
+        function playCelebrationSound() {
+            if (!gameState.soundEnabled) return;
+            const notes = [523.25, 587.33, 659.25, 783.99]; // C, D, E, G
+            notes.forEach((note, index) => {
+                setTimeout(() => playSound(note, 0.2, 'triangle'), index * 100);
+            });
+        }
+
+        // Play click sound
+        function playClickSound() {
+            playSound(800, 0.1, 'square');
+        }
+
+        // Toggle sound
+        function toggleSound() {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            document.getElementById('soundToggle').textContent = gameState.soundEnabled ? '🔊' : '🔇';
+            playClickSound();
+        }
+
+        // Speak text using Web Speech API
+        function speak(text, onEnd) {
+            try {
+                if (!gameState.soundEnabled || !speechSynth) {
+                    if (onEnd) onEnd();
+                    return;
+                }
+
+                // Cancel any ongoing speech
+                speechSynth.cancel();
+
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 0.9;
+                utterance.pitch = 1.2;
+                utterance.volume = 1;
+
+                // Try to use a child-friendly voice
+                const voices = speechSynth.getVoices();
+                const preferredVoice = voices.find(voice =>
+                    voice.name.includes('Female') ||
+                    voice.name.includes('child') ||
+                    voice.name.includes('Google')
+                );
+                if (preferredVoice) {
+                    utterance.voice = preferredVoice;
+                }
+
+                if (onEnd) {
+                    utterance.onend = onEnd;
+                }
+
+                speechSynth.speak(utterance);
+            } catch (e) {
+                console.log('Speech not available:', e);
+                if (onEnd) onEnd();
+            }
+        }
+
+        // Animal Data with full descriptions
         const animals = [
             {
                 id: 'bunny',
-                name: 'Fluffy Bunny',
+                name: 'Bella Bunny',
                 emoji: '🐰',
                 problem: 'hurt',
-                diagnosis: 'Oh no! Bunny has a hurt paw! 🤕',
+                diagnosis: "Ouch! I hurt my paw while hopping!",
+                spokenText: "Hi Doctor! Ouch! I hurt my paw while hopping around. Can you help me please?",
                 correctTool: '🩹',
-                symptom: '❤️‍🩹',
-                treatment: 'You put a bandage on the paw!'
+                symptom: '🤕',
+                treatment: 'Perfect! The bandage helps!'
             },
             {
                 id: 'dog',
-                name: 'Happy Puppy',
+                name: 'Max Puppy',
                 emoji: '🐶',
                 problem: 'sick',
-                diagnosis: 'Puppy has a tummy ache! 🤒',
+                diagnosis: "My tummy hurts after eating too much!",
+                spokenText: "Woof woof! Hi Doctor! My tummy hurts because I ate too many treats. Can you make it better?",
                 correctTool: '💊',
                 symptom: '🤢',
-                treatment: 'You gave medicine to help the tummy!'
+                treatment: 'Yay! The medicine helps!'
             },
             {
                 id: 'cat',
-                name: 'Sleepy Kitty',
+                name: 'Luna Kitty',
                 emoji: '🐱',
                 problem: 'checkup',
-                diagnosis: 'Kitty needs a checkup! 🩺',
+                diagnosis: "I need my regular checkup!",
+                spokenText: "Meow! Hello Doctor! I'm here for my checkup. Can you check my heart please?",
                 correctTool: '🩺',
-                symptom: '❓',
-                treatment: 'You checked the heartbeat - all good!'
+                symptom: '❤️',
+                treatment: 'Great! My heart sounds perfect!'
             },
             {
                 id: 'panda',
-                name: 'Cuddle Panda',
+                name: 'Po Panda',
                 emoji: '🐼',
                 problem: 'fever',
-                diagnosis: 'Panda might have a fever! 🌡️',
+                diagnosis: "I feel very hot and have a fever!",
+                spokenText: "Hi Doctor! I feel so hot and tired. I think I have a fever. Can you check my temperature?",
                 correctTool: '🌡️',
                 symptom: '🥵',
-                treatment: 'You took the temperature - normal now!'
+                treatment: 'Thanks! Temperature is normal now!'
+            },
+            {
+                id: 'bear',
+                name: 'Teddy Bear',
+                emoji: '🧸',
+                problem: 'sleepy',
+                diagnosis: "I'm so sleepy and tired!",
+                spokenText: "Yawn! Hi Doctor! I'm so sleepy and can't stay awake. I need to rest!",
+                correctTool: '🛏️',
+                symptom: '😴',
+                treatment: 'Zzz! Time for a good nap!'
+            },
+            {
+                id: 'bird',
+                name: 'Tweety Bird',
+                emoji: '🐦',
+                problem: 'dirty',
+                diagnosis: "I'm all dirty and need a bath!",
+                spokenText: "Tweet tweet! Hi Doctor! I got all muddy and dirty playing outside. I need a bath please!",
+                correctTool: '🛁',
+                symptom: '💩',
+                treatment: "Wow! I'm all clean and shiny!"
+            },
+            {
+                id: 'fish',
+                name: 'Bubbles Fish',
+                emoji: '🐠',
+                problem: 'hungry',
+                diagnosis: "I'm so hungry, feed me please!",
+                spokenText: "Blub blub! Hello Doctor! I'm so hungry! Can you give me some yummy food?",
+                correctTool: '🍪',
+                symptom: '😋',
+                treatment: 'Yummy! Thank you, Doctor!'
             }
         ];
 
@@ -559,17 +812,42 @@
             { emoji: '🩺', name: 'Stethoscope' },
             { emoji: '🩹', name: 'Bandage' },
             { emoji: '💊', name: 'Medicine' },
-            { emoji: '💉', name: 'Syringe' },
             { emoji: '🌡️', name: 'Thermometer' },
-            { emoji: '🍪', name: 'Treat' }
+            { emoji: '🛏️', name: 'Bed' },
+            { emoji: '🛁', name: 'Bath' },
+            { emoji: '🍪', name: 'Treat' },
+            { emoji: '💉', name: 'Syringe' }
         ];
 
         let selectedTool = null;
 
+        console.log('Defining startGame function...');
+
         function startGame() {
-            document.querySelector('.start-screen').classList.add('hidden');
-            document.querySelector('.waiting-room').classList.add('active');
-            renderAnimals();
+            console.log('startGame called!');
+            try {
+                initAudio();
+
+                const nameInput = document.getElementById('doctorName');
+                if (nameInput && nameInput.value.trim()) {
+                    gameState.doctorName = nameInput.value.trim();
+                }
+
+                document.getElementById('doctorNameDisplay').textContent = gameState.doctorName;
+                document.querySelector('.start-screen').classList.add('hidden');
+                document.querySelector('.waiting-room').classList.add('active');
+
+                playClickSound();
+                speak(`Welcome Doctor ${gameState.doctorName}! Let's help some animals today!`);
+
+                renderAnimals();
+            } catch (e) {
+                console.error('Error starting game:', e);
+                // Force transition even if there's an error
+                document.querySelector('.start-screen').classList.add('hidden');
+                document.querySelector('.waiting-room').classList.add('active');
+                renderAnimals();
+            }
         }
 
         function renderAnimals() {
@@ -584,19 +862,22 @@
                 }
 
                 card.innerHTML = `
-                    <div class="animal-emoji">${animal.emoji}</div>
+                    <div class="animal-avatar">${animal.emoji}</div>
                     <div class="animal-name">${animal.name}</div>
-                    <div class="animal-status">${gameState.treatedAnimals.includes(animal.id) ? '✅ Treated' : '🤒 Needs help'}</div>
+                    <div class="animal-status">${gameState.treatedAnimals.includes(animal.id) ? '✅ Feeling Great!' : '🤒 Needs Help'}</div>
                 `;
 
-                card.onclick = () => selectAnimal(animal);
+                card.onclick = () => {
+                    if (!gameState.treatedAnimals.includes(animal.id)) {
+                        playClickSound();
+                        selectAnimal(animal);
+                    }
+                };
                 container.appendChild(card);
             });
         }
 
         function selectAnimal(animal) {
-            if (gameState.treatedAnimals.includes(animal.id)) return;
-
             gameState.currentAnimal = animal;
             document.querySelector('.waiting-room').classList.remove('active');
             document.querySelector('.exam-room').classList.add('active');
@@ -604,18 +885,30 @@
             // Show patient
             document.getElementById('patient').textContent = animal.emoji;
             document.getElementById('diagnosisText').textContent = animal.diagnosis;
+            document.getElementById('symptomIndicator').textContent = animal.symptom;
 
-            // Show symptom indicator
-            const examArea = document.getElementById('examArea');
-            const symptom = document.createElement('div');
-            symptom.className = 'symptom-indicator';
-            symptom.textContent = animal.symptom;
-            symptom.style.top = '20%';
-            symptom.style.right = '30%';
-            examArea.appendChild(symptom);
+            // Automatically speak the diagnosis
+            setTimeout(() => {
+                speak(animal.spokenText);
+                document.getElementById('speakButton').classList.add('speaking');
+                setTimeout(() => {
+                    document.getElementById('speakButton').classList.remove('speaking');
+                }, 3000);
+            }, 500);
 
             // Render tools
             renderTools();
+        }
+
+        function speakDiagnosis() {
+            if (gameState.currentAnimal) {
+                playClickSound();
+                speak(gameState.currentAnimal.spokenText);
+                document.getElementById('speakButton').classList.add('speaking');
+                setTimeout(() => {
+                    document.getElementById('speakButton').classList.remove('speaking');
+                }, 3000);
+            }
         }
 
         function renderTools() {
@@ -633,6 +926,8 @@
         }
 
         function selectTool(toolEmoji, buttonElement) {
+            playClickSound();
+
             // Remove previous selection
             document.querySelectorAll('.tool-button').forEach(btn => {
                 btn.classList.remove('selected');
@@ -657,10 +952,14 @@
             gameState.stars++;
             document.getElementById('starCount').textContent = gameState.stars;
 
+            // Play celebration
+            playCelebrationSound();
+
+            // Speak success message
+            speak(`Great job! ${animal.treatment}`);
+
             // Create particles
             createParticles();
-
-            // Play success sound (optional, add audio later)
 
             // Show success screen
             setTimeout(() => {
@@ -671,18 +970,18 @@
                 if (gameState.treatedAnimals.length === animals.length) {
                     setTimeout(showCertificate, 3000);
                 }
-            }, 1000);
+            }, 1500);
         }
 
         function createParticles() {
             const examArea = document.getElementById('examArea');
-            const particles = ['⭐', '💕', '✨', '🌟', '💖', '⚡'];
+            const particles = ['⭐', '💕', '✨', '🌟', '💖', '⚡', '🎉', '🎊'];
 
-            for (let i = 0; i < 15; i++) {
+            for (let i = 0; i < 20; i++) {
                 const particle = document.createElement('div');
                 particle.className = 'particle';
                 particle.textContent = particles[Math.floor(Math.random() * particles.length)];
-                particle.style.left = Math.random() * 100 + '%';
+                particle.style.left = (20 + Math.random() * 60) + '%';
                 particle.style.top = '50%';
                 particle.style.fontSize = (Math.random() * 3 + 2) + 'em';
                 examArea.appendChild(particle);
@@ -692,14 +991,10 @@
         }
 
         function backToWaitingRoom() {
+            playClickSound();
             document.querySelector('.exam-room').classList.remove('active');
             document.querySelector('.success-screen').classList.remove('active');
             document.querySelector('.waiting-room').classList.add('active');
-
-            // Clear exam area
-            const examArea = document.getElementById('examArea');
-            const symptoms = examArea.querySelectorAll('.symptom-indicator');
-            symptoms.forEach(s => s.remove());
 
             selectedTool = null;
             renderAnimals();
@@ -712,9 +1007,15 @@
             const starDisplay = '⭐'.repeat(gameState.stars);
             document.getElementById('finalStars').textContent = starDisplay;
             document.getElementById('finalStarCount').textContent = gameState.stars;
+            document.getElementById('certificateDoctorName').textContent = gameState.doctorName;
+
+            playCelebrationSound();
+            speak(`Congratulations Doctor ${gameState.doctorName}! You helped all the animals! You earned ${gameState.stars} stars! You're an amazing doctor!`);
         }
 
         function restartGame() {
+            playClickSound();
+
             gameState.stars = 0;
             gameState.treatedAnimals = [];
             gameState.currentAnimal = null;
@@ -724,12 +1025,25 @@
             document.querySelector('.certificate-screen').classList.remove('active');
             document.querySelector('.waiting-room').classList.add('active');
 
+            speak(`Welcome back Doctor ${gameState.doctorName}! Let's help more animals!`);
             renderAnimals();
+        }
+
+        // Load voices when available
+        if (speechSynth && speechSynth.onvoiceschanged !== undefined) {
+            speechSynth.onvoiceschanged = () => {
+                speechSynth.getVoices();
+            };
         }
 
         // Initialize
         document.addEventListener('DOMContentLoaded', () => {
-            renderAnimals();
+            // Set up enter key for name input
+            document.getElementById('doctorName').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    startGame();
+                }
+            });
         });
     </script>
 </body>
