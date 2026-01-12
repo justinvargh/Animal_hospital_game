@@ -617,6 +617,8 @@
     </div>
 
     <script>
+        console.log('Script is loading...');
+
         // Game State
         const gameState = {
             stars: 0,
@@ -816,7 +818,10 @@
 
         let selectedTool = null;
 
+        console.log('Defining startGame function...');
+
         function startGame() {
+            console.log('startGame called!');
             try {
                 initAudio();
 
