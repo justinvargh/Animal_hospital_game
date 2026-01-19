@@ -124,7 +124,7 @@
             padding: 20px;
             text-align: center;
             color: white;
-            font-size: 2em;
+            font-size: 1.8em;
             font-weight: bold;
             text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
             position: relative;
@@ -323,6 +323,34 @@
             50% { transform: scale(1.2); }
         }
 
+        .feedback-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3em;
+            font-weight: bold;
+            color: white;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
+            background: rgba(255, 107, 107, 0.9);
+            padding: 20px 40px;
+            border-radius: 20px;
+            z-index: 100;
+            animation: feedbackPop 2s forwards;
+            pointer-events: none;
+        }
+
+        .feedback-message.correct {
+            background: rgba(46, 213, 115, 0.9);
+        }
+
+        @keyframes feedbackPop {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+            10% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+            80% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+        }
+
         /* Tools Panel */
         .tools-panel {
             background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
@@ -360,10 +388,21 @@
             animation: shake 0.5s;
         }
 
+        .tool-button.wrong {
+            animation: wrongShake 0.5s;
+            background: #ffcccc;
+        }
+
         @keyframes shake {
             0%, 100% { transform: rotate(0deg); }
             25% { transform: rotate(-10deg); }
             75% { transform: rotate(10deg); }
+        }
+
+        @keyframes wrongShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
         }
 
         .back-button {
@@ -538,7 +577,7 @@
         }
 
         /* Responsive */
-        @media (max-width: 768px) {
+        @keyframes (max-width: 768px) {
             .game-title { font-size: 3em; }
             .name-label { font-size: 1.5em; }
             .name-input { font-size: 1.5em; }
@@ -595,8 +634,8 @@
         <!-- Success Screen -->
         <div class="success-screen">
             <div class="celebration">🎉</div>
-            <div class="success-message">Great Job, Doctor!</div>
-            <div class="success-message" style="font-size: 2.5em;">The patient feels much better! 💕</div>
+            <div class="success-message">Fantastic Job, Doctor!</div>
+            <div class="success-message" style="font-size: 2.5em;">The patient feels MUCH better! 💕</div>
             <button class="continue-button" onclick="backToWaitingRoom()">Next Patient!</button>
         </div>
 
@@ -628,7 +667,8 @@
             currentAnimal: null,
             treatedAnimals: [],
             doctorName: 'Doctor',
-            soundEnabled: true
+            soundEnabled: true,
+            americanVoice: null
         };
 
         // Audio Context for sound effects
@@ -643,8 +683,27 @@
                 }
             } catch (e) {
                 console.log('Audio not supported:', e);
-                // Continue without audio
             }
+        }
+
+        // Find American voice
+        function findAmericanVoice() {
+            const voices = speechSynth.getVoices();
+
+            // Try to find US English voices in order of preference
+            const americanVoice = voices.find(voice =>
+                voice.lang === 'en-US' && voice.name.includes('Samantha')
+            ) || voices.find(voice =>
+                voice.lang === 'en-US' && (voice.name.includes('Google US English Female') || voice.name.includes('Female'))
+            ) || voices.find(voice =>
+                voice.lang === 'en-US'
+            ) || voices.find(voice =>
+                voice.lang.startsWith('en-') && voice.name.includes('Female')
+            );
+
+            gameState.americanVoice = americanVoice;
+            console.log('Selected voice:', americanVoice ? americanVoice.name : 'default');
+            return americanVoice;
         }
 
         // Play sound effect
@@ -670,10 +729,16 @@
         // Play celebration sound
         function playCelebrationSound() {
             if (!gameState.soundEnabled) return;
-            const notes = [523.25, 587.33, 659.25, 783.99]; // C, D, E, G
+            const notes = [523.25, 587.33, 659.25, 783.99, 880.00]; // C, D, E, G, A
             notes.forEach((note, index) => {
                 setTimeout(() => playSound(note, 0.2, 'triangle'), index * 100);
             });
+        }
+
+        // Play wrong sound
+        function playWrongSound() {
+            if (!gameState.soundEnabled) return;
+            playSound(200, 0.3, 'sawtooth');
         }
 
         // Play click sound
@@ -688,32 +753,27 @@
             playClickSound();
         }
 
-        // Speak text using Web Speech API
-        function speak(text, onEnd) {
+        // Speak text using Web Speech API with animal-specific voices
+        function speak(text, voiceSettings = {}, onEnd) {
             try {
                 if (!gameState.soundEnabled || !speechSynth) {
                     if (onEnd) onEnd();
                     return;
                 }
 
-                // Cancel any ongoing speech
                 speechSynth.cancel();
 
                 const utterance = new SpeechSynthesisUtterance(text);
-                utterance.rate = 0.9;
-                utterance.pitch = 1.2;
-                utterance.volume = 1;
 
-                // Try to use a child-friendly voice
-                const voices = speechSynth.getVoices();
-                const preferredVoice = voices.find(voice =>
-                    voice.name.includes('Female') ||
-                    voice.name.includes('child') ||
-                    voice.name.includes('Google')
-                );
-                if (preferredVoice) {
-                    utterance.voice = preferredVoice;
+                // Use American voice
+                if (gameState.americanVoice) {
+                    utterance.voice = gameState.americanVoice;
                 }
+
+                // Apply animal-specific voice settings
+                utterance.rate = voiceSettings.rate || 0.9;
+                utterance.pitch = voiceSettings.pitch || 1.2;
+                utterance.volume = 1;
 
                 if (onEnd) {
                     utterance.onend = onEnd;
@@ -726,84 +786,113 @@
             }
         }
 
-        // Animal Data with full descriptions
+        // Encouraging messages for wrong tool selection
+        const encouragingMessages = [
+            "Good try! Try another tool!",
+            "Almost! Pick a different one!",
+            "Not quite! You can do it!",
+            "Keep trying, Doctor!",
+            "Try another tool!",
+            "You're doing great! Try again!"
+        ];
+
+        // Animal Data with voice characteristics and full names
         const animals = [
             {
                 id: 'bunny',
-                name: 'Bella Bunny',
+                name: 'Bella the Bunny',
                 emoji: '🐰',
                 problem: 'hurt',
                 diagnosis: "Ouch! I hurt my paw while hopping!",
-                spokenText: "Hi Doctor! Ouch! I hurt my paw while hopping around. Can you help me please?",
+                spokenText: "Hi Doctor! Ouch! My name is Bella the Bunny. I hurt my paw while hopping around in the garden. Can you please help me?",
                 correctTool: '🩹',
                 symptom: '🤕',
-                treatment: 'Perfect! The bandage helps!'
+                treatment: 'Perfect! The bandage helps so much!',
+                voiceSettings: { rate: 1.0, pitch: 1.4 } // Higher pitch for bunny
             },
             {
                 id: 'dog',
-                name: 'Max Puppy',
+                name: 'Max the Puppy',
                 emoji: '🐶',
                 problem: 'sick',
                 diagnosis: "My tummy hurts after eating too much!",
-                spokenText: "Woof woof! Hi Doctor! My tummy hurts because I ate too many treats. Can you make it better?",
+                spokenText: "Woof woof! Hi Doctor! I'm Max the Puppy. My tummy hurts because I ate too many treats. Can you make it better?",
                 correctTool: '💊',
                 symptom: '🤢',
-                treatment: 'Yay! The medicine helps!'
+                treatment: 'Yay! The medicine helps a lot!',
+                voiceSettings: { rate: 1.1, pitch: 1.3 } // Energetic voice
             },
             {
                 id: 'cat',
-                name: 'Luna Kitty',
+                name: 'Luna the Kitty',
                 emoji: '🐱',
                 problem: 'checkup',
                 diagnosis: "I need my regular checkup!",
-                spokenText: "Meow! Hello Doctor! I'm here for my checkup. Can you check my heart please?",
+                spokenText: "Meow! Hello Doctor! I'm Luna the Kitty. I'm here for my checkup. Can you check my heart please?",
                 correctTool: '🩺',
                 symptom: '❤️',
-                treatment: 'Great! My heart sounds perfect!'
+                treatment: 'Purr-fect! My heart sounds wonderful!',
+                voiceSettings: { rate: 0.9, pitch: 1.5 } // Soft, high voice
             },
             {
                 id: 'panda',
-                name: 'Po Panda',
+                name: 'Po the Panda',
                 emoji: '🐼',
                 problem: 'fever',
                 diagnosis: "I feel very hot and have a fever!",
-                spokenText: "Hi Doctor! I feel so hot and tired. I think I have a fever. Can you check my temperature?",
+                spokenText: "Hi Doctor! I'm Po the Panda. I feel so hot and tired. I think I have a fever. Can you check my temperature?",
                 correctTool: '🌡️',
                 symptom: '🥵',
-                treatment: 'Thanks! Temperature is normal now!'
+                treatment: 'Thanks! My temperature is back to normal!',
+                voiceSettings: { rate: 0.8, pitch: 0.9 } // Slower, deeper voice
             },
             {
                 id: 'bear',
-                name: 'Teddy Bear',
+                name: 'Teddy the Bear',
                 emoji: '🧸',
                 problem: 'sleepy',
                 diagnosis: "I'm so sleepy and tired!",
-                spokenText: "Yawn! Hi Doctor! I'm so sleepy and can't stay awake. I need to rest!",
+                spokenText: "Yawn! Hi Doctor! I'm Teddy the Bear. I'm so sleepy and can't stay awake. I need some rest!",
                 correctTool: '🛏️',
                 symptom: '😴',
-                treatment: 'Zzz! Time for a good nap!'
+                treatment: 'Zzz! Time for a wonderful nap!',
+                voiceSettings: { rate: 0.7, pitch: 1.0 } // Slow, sleepy voice
             },
             {
                 id: 'bird',
-                name: 'Tweety Bird',
+                name: 'Tweety the Bird',
                 emoji: '🐦',
                 problem: 'dirty',
                 diagnosis: "I'm all dirty and need a bath!",
-                spokenText: "Tweet tweet! Hi Doctor! I got all muddy and dirty playing outside. I need a bath please!",
+                spokenText: "Tweet tweet! Hi Doctor! I'm Tweety the Bird. I got all muddy and dirty playing outside. I need a bath please!",
                 correctTool: '🛁',
                 symptom: '💩',
-                treatment: "Wow! I'm all clean and shiny!"
+                treatment: "Wow! I'm all clean and shiny now!",
+                voiceSettings: { rate: 1.2, pitch: 1.6 } // Fast, very high voice
             },
             {
                 id: 'fish',
-                name: 'Bubbles Fish',
+                name: 'Bubbles the Fish',
                 emoji: '🐠',
                 problem: 'hungry',
                 diagnosis: "I'm so hungry, feed me please!",
-                spokenText: "Blub blub! Hello Doctor! I'm so hungry! Can you give me some yummy food?",
+                spokenText: "Blub blub! Hello Doctor! I'm Bubbles the Fish. I'm so hungry! Can you give me some yummy food?",
                 correctTool: '🍪',
                 symptom: '😋',
-                treatment: 'Yummy! Thank you, Doctor!'
+                treatment: 'Yummy! Thank you so much, Doctor!',
+                voiceSettings: { rate: 0.95, pitch: 1.25 } // Bubbly voice
+            },
+            {
+                id: 'elephant',
+                name: 'Ellie the Elephant',
+                emoji: '🐘',
+                problem: 'injection',
+                diagnosis: "I need my vaccination shot!",
+                spokenText: "Hello Doctor! I'm Ellie the Elephant. I need my vaccination shot to stay healthy. Will it hurt?",
+                correctTool: '💉',
+                symptom: '💉',
+                treatment: 'That wasn\'t bad at all! Thank you!',
+                voiceSettings: { rate: 0.85, pitch: 0.8 } // Slow, deep voice
             }
         ];
 
@@ -827,6 +916,7 @@
             console.log('startGame called!');
             try {
                 initAudio();
+                findAmericanVoice();
 
                 const nameInput = document.getElementById('doctorName');
                 if (nameInput && nameInput.value.trim()) {
@@ -843,7 +933,6 @@
                 renderAnimals();
             } catch (e) {
                 console.error('Error starting game:', e);
-                // Force transition even if there's an error
                 document.querySelector('.start-screen').classList.add('hidden');
                 document.querySelector('.waiting-room').classList.add('active');
                 renderAnimals();
@@ -882,28 +971,26 @@
             document.querySelector('.waiting-room').classList.remove('active');
             document.querySelector('.exam-room').classList.add('active');
 
-            // Show patient
             document.getElementById('patient').textContent = animal.emoji;
             document.getElementById('diagnosisText').textContent = animal.diagnosis;
             document.getElementById('symptomIndicator').textContent = animal.symptom;
 
-            // Automatically speak the diagnosis
+            // Speak with animal-specific voice
             setTimeout(() => {
-                speak(animal.spokenText);
+                speak(animal.spokenText, animal.voiceSettings);
                 document.getElementById('speakButton').classList.add('speaking');
                 setTimeout(() => {
                     document.getElementById('speakButton').classList.remove('speaking');
                 }, 3000);
             }, 500);
 
-            // Render tools
             renderTools();
         }
 
         function speakDiagnosis() {
             if (gameState.currentAnimal) {
                 playClickSound();
-                speak(gameState.currentAnimal.spokenText);
+                speak(gameState.currentAnimal.spokenText, gameState.currentAnimal.voiceSettings);
                 document.getElementById('speakButton').classList.add('speaking');
                 setTimeout(() => {
                     document.getElementById('speakButton').classList.remove('speaking');
@@ -925,12 +1012,22 @@
             });
         }
 
+        function showFeedback(message, isCorrect) {
+            const examArea = document.getElementById('examArea');
+            const feedback = document.createElement('div');
+            feedback.className = 'feedback-message';
+            if (isCorrect) feedback.classList.add('correct');
+            feedback.textContent = message;
+            examArea.appendChild(feedback);
+
+            setTimeout(() => feedback.remove(), 2000);
+        }
+
         function selectTool(toolEmoji, buttonElement) {
             playClickSound();
 
-            // Remove previous selection
             document.querySelectorAll('.tool-button').forEach(btn => {
-                btn.classList.remove('selected');
+                btn.classList.remove('selected', 'wrong');
             });
 
             selectedTool = toolEmoji;
@@ -938,35 +1035,40 @@
 
             // Check if correct tool
             if (toolEmoji === gameState.currentAnimal.correctTool) {
+                showFeedback('Perfect! 🌟', true);
                 setTimeout(() => {
                     treatAnimal();
                 }, 500);
+            } else {
+                // Wrong tool - show encouragement
+                playWrongSound();
+                buttonElement.classList.add('wrong');
+                const encouragement = encouragingMessages[Math.floor(Math.random() * encouragingMessages.length)];
+                showFeedback(encouragement, false);
+                speak(encouragement, { rate: 1.0, pitch: 1.1 });
+
+                // Remove wrong class after animation
+                setTimeout(() => {
+                    buttonElement.classList.remove('wrong', 'selected');
+                }, 600);
             }
         }
 
         function treatAnimal() {
             const animal = gameState.currentAnimal;
 
-            // Add to treated list
             gameState.treatedAnimals.push(animal.id);
             gameState.stars++;
             document.getElementById('starCount').textContent = gameState.stars;
 
-            // Play celebration
             playCelebrationSound();
-
-            // Speak success message
-            speak(`Great job! ${animal.treatment}`);
-
-            // Create particles
+            speak(`Great job! ${animal.treatment}`, animal.voiceSettings);
             createParticles();
 
-            // Show success screen
             setTimeout(() => {
                 document.querySelector('.exam-room').classList.remove('active');
                 document.querySelector('.success-screen').classList.add('active');
 
-                // Check if all animals treated
                 if (gameState.treatedAnimals.length === animals.length) {
                     setTimeout(showCertificate, 3000);
                 }
@@ -975,13 +1077,13 @@
 
         function createParticles() {
             const examArea = document.getElementById('examArea');
-            const particles = ['⭐', '💕', '✨', '🌟', '💖', '⚡', '🎉', '🎊'];
+            const particles = ['⭐', '💕', '✨', '🌟', '💖', '⚡', '🎉', '🎊', '🌈', '💫'];
 
-            for (let i = 0; i < 20; i++) {
+            for (let i = 0; i < 25; i++) {
                 const particle = document.createElement('div');
                 particle.className = 'particle';
                 particle.textContent = particles[Math.floor(Math.random() * particles.length)];
-                particle.style.left = (20 + Math.random() * 60) + '%';
+                particle.style.left = (15 + Math.random() * 70) + '%';
                 particle.style.top = '50%';
                 particle.style.fontSize = (Math.random() * 3 + 2) + 'em';
                 examArea.appendChild(particle);
@@ -1010,7 +1112,7 @@
             document.getElementById('certificateDoctorName').textContent = gameState.doctorName;
 
             playCelebrationSound();
-            speak(`Congratulations Doctor ${gameState.doctorName}! You helped all the animals! You earned ${gameState.stars} stars! You're an amazing doctor!`);
+            speak(`Congratulations Doctor ${gameState.doctorName}! You helped all the animals! You earned ${gameState.stars} stars! You're an incredible doctor!`);
         }
 
         function restartGame() {
@@ -1032,12 +1134,15 @@
         // Load voices when available
         if (speechSynth && speechSynth.onvoiceschanged !== undefined) {
             speechSynth.onvoiceschanged = () => {
-                speechSynth.getVoices();
+                findAmericanVoice();
             };
         }
 
         // Initialize
         document.addEventListener('DOMContentLoaded', () => {
+            // Try to load voices immediately
+            setTimeout(findAmericanVoice, 100);
+
             // Set up enter key for name input
             document.getElementById('doctorName').addEventListener('keypress', (e) => {
                 if (e.key === 'Enter') {
